@@ -1,0 +1,86 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Register</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    /* Improve spacing on register page for mobile */
+    .container { width: calc(100% - 32px); max-width: 420px; margin: 20px auto; padding: 18px; }
+    form input { width: 100%; padding: 14px 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #475569; background:#0f172a; color:#e2e8f0; }
+    form button { width: 100%; padding: 14px; border-radius: 10px; }
+    @media (max-width:420px){ h1{font-size:1.6rem;} }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1 class="glitch" data-text="Register">Register</h1>
+    <p class="instruction-text">Create an account. After registering, run the local face capture script to complete face enrollment.</p>
+    <form id="regForm" novalidate>
+      <label class="input-group">
+        <input name="student_id" placeholder=" " required autocomplete="off" aria-label="Student ID" />
+        <label>Student ID</label>
+      </label>
+      <label class="input-group">
+        <input name="full_name" placeholder=" " required autocomplete="name" aria-label="Full name" />
+        <label>Full name</label>
+      </label>
+      <label class="input-group">
+        <input name="parent_email" placeholder=" " type="email" required autocomplete="email" aria-label="Parent email" />
+        <label>Parent email</label>
+      </label>
+      <label class="input-group">
+        <input name="password" type="password" placeholder=" " required autocomplete="new-password" aria-label="Password" />
+        <label>Password</label>
+      </label>
+      <button type="submit" id="registerBtn">Register</button>
+      <div id="reg-msg" style="margin-top:10px;color:#9aa6b3;font-size:0.95rem"></div>
+    </form>
+  </div>
+
+  <div id="toast-register" role="status" aria-live="polite" style="position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:2000;opacity:0;transition:all .22s;"></div>
+  <script src="config-global.js"></script>
+
+  <script>
+    const regForm = document.getElementById('regForm');
+    const registerBtn = document.getElementById('registerBtn');
+    const regMsg = document.getElementById('reg-msg');
+    const toast = document.getElementById('toast-register');
+
+    function showRegToast(msg, timeout=2200){
+      if(!toast) return;
+      toast.textContent = msg; toast.style.opacity = '1'; toast.style.transform = 'translateX(-50%) translateY(0)';
+      clearTimeout(toast._t);
+      toast._t = setTimeout(()=>{ toast.style.opacity='0'; toast.style.transform='translateX(-50%) translateY(12px)'; }, timeout);
+    }
+
+    regForm.addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      // basic client-side validation
+      const fd = new FormData(regForm);
+      const data = Object.fromEntries(fd.entries());
+      if(!data.student_id || !data.full_name || !data.parent_email || !data.password){
+        regMsg.textContent = 'Please fill all fields.'; return;
+      }
+      registerBtn.disabled = true; registerBtn.textContent = 'Registering...'; regMsg.textContent = '';
+      try{
+    const base = window.API_BASE || '';
+    const res = await fetch(base + '/api/auth/register', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+        const j = await res.json();
+        if(j.ok){
+          showRegToast('Registered successfully');
+          regMsg.style.color = '#9be7b6'; regMsg.textContent = 'Registered. Run the local face register script to capture face.';
+          setTimeout(()=> location = '/', 1600);
+        } else {
+          regMsg.style.color = '#ffb4b4'; regMsg.textContent = j.error || 'Registration failed';
+          showRegToast(j.error || 'Registration failed');
+        }
+      }catch(err){
+        regMsg.style.color = '#ffb4b4'; regMsg.textContent = 'Network or server error.';
+        showRegToast('Network or server error');
+      } finally{ registerBtn.disabled = false; registerBtn.textContent = 'Register'; }
+    });
+  </script>
+</body>
+</html>

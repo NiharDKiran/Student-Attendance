@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smart Attendance - Login</title>
+  <style>
+    /* General Body Styles */
+    body {
+      background-color: #0f172a; /* Dark blue-gray background */
+      color: #e2e8f0; /* Light text color */
+      font-family: 'Courier New', Courier, monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      /* allow normal scrolling on small screens */
+    }
+
+    /* Animated Background Grid */
+    body::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image:
+        linear-gradient(to right, rgba(0, 191, 255, 0.1) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 191, 255, 0.1) 1px, transparent 1px);
+      background-size: 40px 40px;
+      z-index: -1;
+      animation: pan-grid 60s linear infinite;
+    }
+
+    @keyframes pan-grid {
+      0% { background-position: 0 0; }
+      100% { background-position: 1200px 1200px; }
+    }
+
+    /* Main Container */
+    .container {
+      text-align: center;
+      width: calc(100% - 32px);
+      max-width: 420px;
+      padding: 20px;
+      margin: 18px auto;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      color: #00bfff; /* Deep sky blue */
+      text-shadow: 0 0 5px #00bfff, 0 0 10px #00bfff;
+      margin-bottom: 2rem;
+      letter-spacing: 2px;
+    }
+
+    /* Login Card Styling */
+    .card {
+      background-color: rgba(15, 23, 42, 0.9); /* Slightly stronger on mobile */
+      border: 1px solid #334155; /* Muted border */
+      border-radius: 12px;
+      padding: 1.25rem;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px); /* Frosted glass effect */
+    }
+
+    /* Form Elements Styling */
+    h3 {
+      color: #94a3b8;
+      font-weight: 300;
+      margin-top: 0;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 1rem;
+    }
+    
+    input[name="student_id"],
+    input[type="password"] {
+      width: 100%;
+      padding: 14px 16px;
+      margin-bottom: 1rem;
+      background-color: #162031;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 1.05rem;
+      box-sizing: border-box; /* Ensures padding doesn't affect width */
+      transition: border-color 0.25s, box-shadow 0.25s;
+      touch-action: manipulation;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: #00bfff;
+      box-shadow: 0 0 10px rgba(0, 191, 255, 0.5);
+    }
+
+    /* Button Styling */
+    button {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.22s, box-shadow 0.22s, transform 0.12s;
+      touch-action: manipulation;
+    }
+
+    button[type="submit"] {
+      background-color: #00bfff;
+      color: #0f172a;
+      margin-top: 0.5rem;
+    }
+
+    button[type="submit"]:hover {
+      background-color: #33cfff;
+      box-shadow: 0 0 15px rgba(0, 191, 255, 0.6);
+      transform: translateY(-2px);
+    }
+
+    #faceLoginBtn {
+      background-color: transparent;
+      border: 1px solid #475569;
+      color: #94a3b8;
+    }
+    
+    #faceLoginBtn:hover {
+        background-color: #1e293b;
+        color: #e2e8f0;
+        border-color: #00bfff;
+    }
+
+    /* Link & Separator Styling */
+    .card a {
+      display: block;
+      color: #94a3b8;
+      text-decoration: none;
+      margin-bottom: 1.5rem;
+      transition: color 0.3s;
+    }
+
+    .card a:hover {
+      color: #00bfff;
+    }
+
+    hr {
+      border: none;
+      height: 1px;
+      background-color: #334155;
+      margin: 1.5rem 0;
+    }
+    /* Small screens: reduce title size and provide scrollability */
+    @media (max-width: 420px) {
+      h1 { font-size: 1.8rem; }
+      .card { padding: 1rem; }
+      input[name="student_id"], input[type="password"] { font-size: 1rem; padding: 12px; }
+      button { padding: 12px; font-size: 1rem; border-radius: 8px; }
+      body { overflow-y: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smart Attendance</h1>
+    <div class="card">
+      <a href="register.html">Register (one-time)</a>
+      <form id="loginForm">
+        <h3>Login with Student ID</h3>
+        <input name="student_id" placeholder="Student ID" required />
+        <input type="password" name="password" placeholder="Password" required />
+        <button type="submit">Login</button>
+      </form>
+  <hr />
+    </div>
+  </div>
+
+  <script src="config-global.js"></script>
+  <script>
+    document.getElementById('loginForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const base = window.API_BASE || '';
+      const res = await fetch(base + '/api/auth/login', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(Object.fromEntries(fd.entries()))
+      });
+      const j = await res.json();
+      if (j.ok) {
+        localStorage.setItem('token', j.token);
+        localStorage.setItem('student_id', j.student_id);
+        await fetch(base + '/api/attendance/mark', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + j.token },
+          body: JSON.stringify({ method: 'password' })
+        });
+        location = '/dashboard.html';
+      } else {
+        alert(j.error || 'Login failed');
+      }
+    };
+
+    const faceBtn = document.getElementById('faceLoginBtn');
+    if (faceBtn) {
+      faceBtn.onclick = () => {
+        alert('Face login is performed with the local Python script. Run python/python_face_login.py to perform webcam face login.');
+      };
+    }
+  </script>
+</body>
+</html>

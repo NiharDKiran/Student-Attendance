@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Attendance Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css" />
+        <style>
+        .container { max-width: 960px; margin: 20px auto; padding: 20px; background: rgba(20,30,48,0.95); border-radius: 14px; box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+        .section { margin-bottom: 28px; }
+        /* Responsive video: fluid width */
+        .video-wrapper{ display:inline-block; max-width:100%; }
+        #video { width: 100%; max-width: 480px; height: auto; border: 3px solid #00bfff; border-radius: 12px; box-shadow: 0 0 12px #00bfff44; }
+        /* Make table horizontally scrollable on small screens */
+        .table-wrap{ overflow-x:auto; -webkit-overflow-scrolling: touch; }
+        #students-table { width: 100%; border-collapse: collapse; margin-top: 12px; background: #1e293b; border-radius: 8px; overflow: hidden; min-width:600px; }
+        #students-table th, #students-table td { border: 1px solid #334155; padding: 10px; text-align: center; font-size: 1rem; }
+        #students-table th { background: #334155; color: #00bfff; }
+        .btn { padding: 12px 18px; margin: 8px 6px; border: none; border-radius: 10px; background: linear-gradient(90deg,#00bfff,#1e90ff); color: #fff; font-weight: 600; font-size: 1rem; box-shadow: 0 2px 12px #00bfff22; transition: 0.16s; }
+        .btn:disabled { background: #888; }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px #00bfff33; }
+        input[type="text"] { padding: 10px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; margin-right: 8px; }
+        #alert-modal { display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,0,0,0.5); z-index:1000; align-items:center; justify-content:center; }
+        #alert-modal .modal-content { background:#fff; color:#1e293b; padding:24px 20px; border-radius:12px; box-shadow:0 8px 32px #00bfff44; text-align:center; max-width:90%; }
+        #alert-modal .modal-content h3 { color:#e53e3e; margin-bottom:12px; }
+        #alert-modal .modal-content button { background:#e53e3e; color:#fff; margin-top:18px; }
+
+        /* Mobile adjustments */
+        @media (max-width: 720px){
+            .container{ padding:16px; }
+            h1{ font-size:1.4rem; }
+            #students-table{ min-width:480px; }
+            #video{ max-width:360px; }
+        }
+        @media (max-width:420px){
+            .btn{ width:100%; margin:8px 0; }
+            .section{ padding:8px 0; }
+            input[type="text"]{ width:100%; margin:8px 0; }
+        }
+        </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Topbar: shows simple status and logout for mobile -->
+        <div class="topbar center-row" role="banner" aria-hidden="false">
+            <div style="flex:1;text-align:left;" id="user-badge">Welcome</div>
+            <button class="btn" id="logoutButton">Logout</button>
+        </div>
+        <h1>Attendance Dashboard</h1>
+
+        <!-- Face Capture Section -->
+        <div class="section" id="face-section">
+            <h2>Face Capture for Attendance</h2>
+            <div class="video-wrapper">
+                <video id="video" width="320" height="240" autoplay playsinline></video>
+            </div>
+            <br>
+            <button class="btn" id="capture-btn">Capture Face</button>
+            <canvas id="canvas" width="320" height="240" style="display:none;"></canvas>
+        </div>
+
+        <!-- Name Input Section (after face login) -->
+        <div class="section" id="name-section" style="display:none;">
+            <h2>Enter Your Name</h2>
+            <input type="text" id="student-name" placeholder="Enter name">
+            <button class="btn" id="submit-name-btn">Submit</button>
+        </div>
+
+        <!-- Bluetooth Heart Rate Section -->
+        <div class="section" id="bluetooth-section">
+            <h2>Connect to ESP32 for Heart Rate</h2>
+            <button class="btn" id="connect-bluetooth-btn">Connect Bluetooth</button>
+            <span id="bluetooth-status">Not connected</span>
+        </div>
+
+        <!-- Student List Section -->
+                <div class="section" id="students-section">
+            <h2>Student Attendance List</h2>
+            <button class="btn" id="export-csv-btn">Export as CSV</button>
+            <div class="table-wrap">
+              <table id="students-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Attendance Time</th>
+                        <th>Heart Rate (BPM)</th>
+                    </tr>
+                </thead>
+                <tbody id="students-tbody">
+                    <!-- Student rows will be added here -->
+                </tbody>
+              </table>
+            </div>
+                        <!-- Responsive cards view for mobile; JS will populate when viewport is small -->
+                        <div id="students-cards" aria-live="polite" style="margin-top:12px;"></div>
+        </div>
+    </div>
+    <!-- Alert Modal -->
+    <div id="alert-modal">
+      <div class="modal-content">
+        <h3>Abnormal Heart Rate Detected!</h3>
+        <div id="alert-message"></div>
+        <button class="btn" id="close-alert-btn">Close</button>
+      </div>
+    </div>
+
+        <!-- Toast notifications -->
+        <div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+            <script src="config-global.js"></script>
+            <script src="dashboard.js"></script>
+    <script>
+            // Face capture logic (placeholder, real face recognition should be in dashboard.js)
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('canvas');
+    const captureBtn = document.getElementById('capture-btn');
+    const nameSection = document.getElementById('name-section');
+    const faceSection = document.getElementById('face-section');
+    const submitNameBtn = document.getElementById('submit-name-btn');
+    const studentNameInput = document.getElementById('student-name');
+    const studentsTbody = document.getElementById('students-tbody');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
+    const connectBluetoothBtn = document.getElementById('connect-bluetooth-btn');
+    const bluetoothStatus = document.getElementById('bluetooth-status');
+
+    let students = [];
+    let currentHeartRate = null;
+    let currentStudentName = null;
+
+    // Start webcam
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: true })
+            .then(stream => { video.srcObject = stream; })
+            .catch(err => { alert('Camera access denied.'); });
+    }
+
+    // Capture face and show name input
+    captureBtn.onclick = () => {
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        // Here you would send the image to your backend or face recognition logic
+        // For now, just show the name input
+        faceSection.style.display = 'none';
+        nameSection.style.display = 'block';
+    };
+
+    // Submit name and add to student list
+    submitNameBtn.onclick = () => {
+        const name = studentNameInput.value.trim();
+        if (!name) { alert('Please enter a name.'); return; }
+        currentStudentName = name;
+        const now = new Date().toLocaleString();
+        students.push({ name, time: now, heartRate: currentHeartRate || 'N/A' });
+        renderStudents();
+        nameSection.style.display = 'none';
+        faceSection.style.display = 'block';
+        studentNameInput.value = '';
+        currentHeartRate = null;
+    };
+
+    // Render student list
+    function renderStudents() {
+        studentsTbody.innerHTML = '';
+        students.forEach(s => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${s.name}</td><td>${s.time}</td><td>${s.heartRate}</td>`;
+            studentsTbody.appendChild(tr);
+        });
+    }
+
+    // Export as CSV
+    exportCsvBtn.onclick = () => {
+        let csv = 'Name,Attendance Time,Heart Rate (BPM)\n';
+        students.forEach(s => {
+            csv += `${s.name},${s.time},${s.heartRate}\n`;
+        });
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'attendance.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    // Bluetooth connection to ESP32 for heart rate
+    connectBluetoothBtn.onclick = async () => {
+        if (!navigator.bluetooth) {
+            alert('Bluetooth not supported in this browser.');
+            return;
+        }
+        bluetoothStatus.textContent = 'Connecting...';
+        try {
+            // This is a placeholder. You must adjust service/characteristic UUIDs for your ESP32.
+            const device = await navigator.bluetooth.requestDevice({
+                filters: [{ namePrefix: 'ESP32' }],
+                optionalServices: ['heart_rate']
+            });
+            const server = await device.gatt.connect();
+            const service = await server.getPrimaryService('heart_rate');
+            const characteristic = await service.getCharacteristic('heart_rate_measurement');
+            characteristic.startNotifications();
+            characteristic.addEventListener('characteristicvaluechanged', async event => {
+                const value = event.target.value;
+                // Parse heart rate value (see Bluetooth spec for details)
+                let heartRate = value.getUint8(1); // Simplified, may need adjustment
+                currentHeartRate = heartRate;
+                bluetoothStatus.textContent = `Connected - Heart Rate: ${heartRate} BPM`;
+                // Check for abnormal heart rate
+                if (heartRate === 0 || heartRate < 40 || heartRate > 180) {
+                    showAlertModal(`Abnormal heart rate detected for ${currentStudentName || 'student'}: ${heartRate} BPM. Parent will be notified.`);
+                    // Fetch parent email and send alert via backend
+                    if (currentStudentName) {
+                        try {
+                            // Fetch student_id and parent_email from backend
+                            const res = await fetch(`/api/students/by_name?name=${encodeURIComponent(currentStudentName)}`);
+                            if (res.ok) {
+                                const data = await res.json();
+                                if (data.parent_email && data.student_id) {
+                                    // Call backend to send alert
+                                    const base = window.API_BASE || '';
+                                    await fetch(base + '/api/alert/parent', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ student_id: data.student_id, bpm: heartRate })
+                                    });
+                                }
+                            }
+                        } catch (e) { /* ignore */ }
+                    }
+                }
+            });
+            bluetoothStatus.textContent = 'Connected. Waiting for heart rate...';
+        } catch (err) {
+            bluetoothStatus.textContent = 'Connection failed';
+            alert('Bluetooth connection failed: ' + err);
+        }
+    };
+
+    // Alert Modal logic
+    function showAlertModal(msg) {
+        document.getElementById('alert-message').textContent = msg;
+        document.getElementById('alert-modal').style.display = 'flex';
+    }
+    document.getElementById('close-alert-btn').onclick = function() {
+        document.getElementById('alert-modal').style.display = 'none';
+    };
+    </script>
+</body>
+</html>
